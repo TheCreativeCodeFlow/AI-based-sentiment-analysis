@@ -1,0 +1,42 @@
+{
+    "manifest_version": 3,
+    "name": "Reddit Sentiment Analysis AI",
+    "version": "1.0.0",
+    "description": "Real-time AI sentiment analysis for Reddit posts",
+    "permissions": [
+        "activeTab",
+        "storage",
+        "scripting"
+    ],
+    "host_permissions": [
+        "*://*.reddit.com/*"
+    ],
+    "action": {
+        "default_popup": "popup.html"
+    },
+    "background": {
+        "service_worker": "src/background/index.js",
+        "type": "module"
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "*://*.reddit.com/*"
+            ],
+            "js": [
+                "src/content/index.js"
+            ],
+            "run_at": "document_end"
+        }
+    ],
+    "web_accessible_resources": [
+        {
+            "resources": [
+                "assets/*"
+            ],
+            "matches": [
+                "*://*.reddit.com/*"
+            ]
+        }
+    ]
+}
