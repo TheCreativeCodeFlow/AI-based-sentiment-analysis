@@ -2,7 +2,6 @@ import React from 'react';
 import { clsx } from 'clsx';
 import { Github, Heart } from 'lucide-react';
 import { ThemeToggle } from '../common/ThemeToggle';
-import { ApiKeyInput } from './ApiKeyInput';
 import { PrivacySettings } from './PrivacySettings';
 
 export const SettingsPanel: React.FC = () => {
@@ -26,11 +25,9 @@ export const SettingsPanel: React.FC = () => {
             <main className="flex-1 p-4 space-y-4 overflow-y-auto">
                 <section className="space-y-2">
                     <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 pl-1">
-                        Configuration
+                        Settings
                     </h2>
-                    <div className="bg-white dark:bg-gray-800 rounded-lg p-3 shadow-sm border border-gray-100 dark:border-gray-800">
-                        <ApiKeyInput />
-                    </div>
+                    {/* API Key Input removed for end-users */}
                 </section>
 
                 <section className="space-y-2">

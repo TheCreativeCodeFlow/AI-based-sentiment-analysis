@@ -1,40 +1,36 @@
-import type { SentimentData, RedditPost } from '../types';
+import type { RedditPost, SentimentData } from '../types';
 
-const MOCK_DELAY = 800;
+export class AnalysisService {
+    static async analyzePost(post: RedditPost): Promise<SentimentData> {
+        // Mock analysis - simulate delay
+        await new Promise(resolve => setTimeout(resolve, 800));
 
-export const AnalysisService = {
-    analyzePost: async (post: RedditPost): Promise<SentimentData> => {
-        return new Promise((resolve) => {
-            setTimeout(() => {
-                // Deterministic mock based on title length for consistency during dev
-                const isPositive = post.title.length % 2 === 0;
-                const score = Math.floor(Math.random() * 40) + 60; // 60-100%
+        // Deterministic mock based on title length
+        const isPositive = post.title.length % 2 === 0;
 
-                const sentiment: SentimentData = {
-                    positive: isPositive ? score : 100 - score,
-                    negative: isPositive ? 100 - score : score,
-                    neutral: Math.floor(Math.random() * 20),
-                    confidence: Math.floor(Math.random() * 30) + 70, // 70-100%
-                    label: isPositive ? 'positive' : 'negative',
-                    signals: {
-                        text: {
-                            sentiment: isPositive ? 'positive' : 'negative',
-                            weight: 70,
-                            sample: post.title.substring(0, 50) + '...'
-                        },
-                        emoji: null,
-                        image: null
-                    }
-                };
-
-                // Normalize
-                const total = sentiment.positive + sentiment.negative + sentiment.neutral;
-                sentiment.positive = Math.round((sentiment.positive / total) * 100);
-                sentiment.negative = Math.round((sentiment.negative / total) * 100);
-                sentiment.neutral = 100 - sentiment.positive - sentiment.negative;
-
-                resolve(sentiment);
-            }, MOCK_DELAY);
-        });
+        return {
+            positive: isPositive ? 75 : 20,
+            negative: isPositive ? 10 : 65,
+            neutral: 15,
+            confidence: 85,
+            label: isPositive ? 'positive' : 'negative',
+            signals: {
+                text: {
+                    sentiment: isPositive ? 'positive' : 'negative',
+                    weight: 0.7,
+                    sample: post.title,
+                    score: isPositive ? 0.8 : -0.6,
+                    confidence: 0.9
+                },
+                emoji: {
+                    sentiment: 'neutral',
+                    emojis: ['🚀', '📈'],
+                    weight: 0.1,
+                    confidence: 0.5
+                },
+                image: undefined
+            },
+            timestamp: new Date()
+        };
     }
-};
+}

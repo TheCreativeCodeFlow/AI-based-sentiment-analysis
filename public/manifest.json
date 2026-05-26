@@ -26,6 +26,9 @@
             "js": [
                 "src/content/index.js"
             ],
+            "css": [
+                "assets/react.css"
+            ],
             "run_at": "document_end"
         }
     ],

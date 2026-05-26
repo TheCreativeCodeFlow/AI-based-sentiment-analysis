@@ -10,12 +10,13 @@ export default defineConfig({
       input: {
         popup: resolve(__dirname, 'popup.html'),
         background: resolve(__dirname, 'src/background/index.ts'),
-        content: resolve(__dirname, 'src/content/index.tsx'),
+        content: resolve(__dirname, 'src/content/content-script.tsx'),
       },
       output: {
         entryFileNames: 'src/[name]/index.js',
-        chunkFileNames: 'assets/[name]-[hash].js',
-        assetFileNames: 'assets/[name]-[hash][extname]',
+        chunkFileNames: 'assets/[name].js',
+        assetFileNames: 'assets/[name].[ext]',
+
       }
     },
     outDir: 'dist',

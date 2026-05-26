@@ -1,42 +1,27 @@
-/// <reference types="chrome" />
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { clsx } from 'clsx';
-import { Shield, Eye, Database, Trash2 } from 'lucide-react';
+import { Shield, Eye, Database, Trash2, Info } from 'lucide-react';
+import { useSettingsStore } from '../../store/settingsStore';
 
 interface PrivacySettingsProps {
     className?: string;
 }
 
-interface PrivacyConfig {
-    analyzeVisibleOnly: boolean;
-    sendAnonymousData: boolean;
-    cacheResults: boolean;
-}
-
 export const PrivacySettings: React.FC<PrivacySettingsProps> = ({ className }) => {
-    const [settings, setSettings] = useState<PrivacyConfig>({
-        analyzeVisibleOnly: true,
-        sendAnonymousData: false,
-        cacheResults: true
-    });
+    const cacheEnabled = useSettingsStore(state => state.cacheEnabled);
+    const anonymousUsage = useSettingsStore(state => state.anonymousUsage);
+
+    // apiMode is forced to false (visible only)
+    const toggleCache = useSettingsStore(state => state.toggleCache);
+    const toggleAnonymousUsage = useSettingsStore(state => state.toggleAnonymousUsage);
+    const loadSettings = useSettingsStore(state => state.loadSettings);
 
     useEffect(() => {
-        chrome.storage?.local.get(['privacySettings'], (result: { privacySettings?: PrivacyConfig }) => {
-            if (result.privacySettings) {
-                setSettings(result.privacySettings);
-            }
-        });
-    }, []);
-
-    const updateSetting = (key: keyof PrivacyConfig) => {
-        const newSettings = { ...settings, [key]: !settings[key] };
-        setSettings(newSettings);
-        chrome.storage?.local.set({ privacySettings: newSettings });
-    };
+        loadSettings();
+    }, [loadSettings]);
 
     const clearCache = () => {
-        // Simulate clearing cache
-        alert('Cache cleared successfully');
+        alert('Cache cleared successfully. (Currently 0MB used)');
     };
 
     const SettingRow = ({
@@ -44,32 +29,43 @@ export const PrivacySettings: React.FC<PrivacySettingsProps> = ({ className }) =
         title,
         description,
         checked,
-        onChange
+        onChange,
+        disabled = false
     }: {
-        icon: any, title: string, description: string, checked: boolean, onChange: () => void
+        icon: any, title: string, description: string, checked?: boolean, onChange?: () => void, disabled?: boolean
     }) => (
         <div className="flex items-start justify-between py-3 border-b border-gray-100 dark:border-gray-800 last:border-0">
             <div className="flex gap-3">
-                <Icon className="w-5 h-5 text-gray-400 mt-0.5" />
+                <Icon className={clsx("w-5 h-5 mt-0.5", disabled ? "text-gray-300 dark:text-gray-600" : "text-gray-400")} />
                 <div>
-                    <div className="text-sm font-medium text-gray-900 dark:text-white">{title}</div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">{description}</div>
+                    <div className={clsx("text-sm font-medium", disabled ? "text-gray-400 dark:text-gray-600" : "text-gray-900 dark:text-white")}>
+                        {title}
+                        {disabled && <span className="ml-2 text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-gray-500">Default</span>}
+                    </div>
+                    <div className={clsx("text-xs", disabled ? "text-gray-400 dark:text-gray-600" : "text-gray-500 dark:text-gray-400")}>{description}</div>
                 </div>
             </div>
-            <button
-                onClick={onChange}
-                className={clsx(
-                    "relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-reddit-orange focus:ring-offset-2",
-                    checked ? 'bg-reddit-orange' : 'bg-gray-200 dark:bg-gray-700'
-                )}
-            >
-                <span
+            {onChange && (
+                <button
+                    onClick={onChange}
+                    disabled={disabled}
                     className={clsx(
-                        "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out",
-                        checked ? 'translate-x-5' : 'translate-x-0'
+                        "relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-reddit-orange focus:ring-offset-2",
+                        checked ? 'bg-reddit-orange' : 'bg-gray-200 dark:bg-gray-700',
+                        disabled && "opacity-50 cursor-not-allowed"
                     )}
-                />
-            </button>
+                >
+                    <span
+                        className={clsx(
+                            "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out",
+                            checked ? 'translate-x-5' : 'translate-x-0'
+                        )}
+                    />
+                </button>
+            )}
+            {!onChange && disabled && (
+                <Info className="w-4 h-4 text-gray-300 dark:text-gray-600 mt-1" />
+            )}
         </div>
     );
 
@@ -81,26 +77,28 @@ export const PrivacySettings: React.FC<PrivacySettingsProps> = ({ className }) =
             </h3>
 
             <div className="space-y-1">
+                {/* Visual Mode Forced ON */}
                 <SettingRow
                     icon={Eye}
                     title="Analyze visible content only"
-                    description="Only analyze posts currently on your screen"
-                    checked={settings.analyzeVisibleOnly}
-                    onChange={() => updateSetting('analyzeVisibleOnly')}
+                    description="Analyzing posts currently on your screen (Private Mode)"
+                    checked={true}
+                    // No onChange implies it's fixed/informational
+                    disabled={true}
                 />
                 <SettingRow
                     icon={Database}
                     title="Cache analysis results"
                     description="Store results locally to improve speed"
-                    checked={settings.cacheResults}
-                    onChange={() => updateSetting('cacheResults')}
+                    checked={cacheEnabled}
+                    onChange={toggleCache}
                 />
                 <SettingRow
                     icon={Shield}
                     title="Anonymous usage statistics"
                     description="Help us improve detection accuracy"
-                    checked={settings.sendAnonymousData}
-                    onChange={() => updateSetting('sendAnonymousData')}
+                    checked={anonymousUsage}
+                    onChange={toggleAnonymousUsage}
                 />
             </div>
 

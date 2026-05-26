@@ -1,38 +1,37 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { clsx } from 'clsx';
 import { MessageSquare, Send, Minus } from 'lucide-react';
 import { MessageBubble } from './MessageBubble';
 import { SuggestionChips } from './SuggestionChips';
 import { TypingIndicator } from './TypingIndicator';
 import type { RedditPost } from '../../types';
+import { useChatStore } from '../../store/chatStore';
 
 interface ChatBotProps {
     currentPost?: RedditPost | null;
 }
 
-interface Message {
-    id: string;
-    role: 'user' | 'assistant';
-    content: string;
-    timestamp: Date;
-}
-
 export const ChatBot: React.FC<ChatBotProps> = ({ currentPost }) => {
     const [isOpen, setIsOpen] = useState(false);
-    // Use currentPost to initialize or update welcome message context if needed
-    const [messages, setMessages] = useState<Message[]>([
-        {
-            id: '1',
-            role: 'assistant',
-            content: currentPost
-                ? `Hi! Ready to analyze "${currentPost.title.slice(0, 30)}..."?`
-                : 'Hi! I can help you analyze the sentiment of this post. What would you like to know?',
-            timestamp: new Date()
-        }
-    ]);
     const [inputValue, setInputValue] = useState('');
-    const [isTyping, setIsTyping] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
+
+    // Zustand Store
+    const messages = useChatStore(state => state.messages);
+    const isTyping = useChatStore(state => state.isTyping);
+    const addMessage = useChatStore(state => state.addMessage);
+    const setTyping = useChatStore(state => state.setTyping);
+
+
+    // Initialize greeting on mount or new post
+    useEffect(() => {
+        if (messages.length === 0) {
+            const greeting = currentPost
+                ? `Hi! Ready to analyze "${currentPost.title.slice(0, 30)}..."?`
+                : 'Hi! I can help you analyze the sentiment of this post. What would you like to know?';
+            addMessage('assistant', greeting);
+        }
+    }, [currentPost, addMessage, messages.length]);
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -45,17 +44,11 @@ export const ChatBot: React.FC<ChatBotProps> = ({ currentPost }) => {
     const handleSend = async (text: string) => {
         if (!text.trim()) return;
 
-        const newUserMsg: Message = {
-            id: Date.now().toString(),
-            role: 'user',
-            content: text,
-            timestamp: new Date()
-        };
-
-        setMessages(prev => [...prev, newUserMsg]);
+        addMessage('user', text);
         setInputValue('');
-        setIsTyping(true);
+        setTyping(true);
 
+        // Mock AI response
         setTimeout(() => {
             const responses = [
                 "The overall sentiment appears to be mixed.",
@@ -65,15 +58,8 @@ export const ChatBot: React.FC<ChatBotProps> = ({ currentPost }) => {
             ];
             const randomResponse = responses[Math.floor(Math.random() * responses.length)];
 
-            const newAiMsg: Message = {
-                id: (Date.now() + 1).toString(),
-                role: 'assistant',
-                content: randomResponse,
-                timestamp: new Date()
-            };
-
-            setMessages(prev => [...prev, newAiMsg]);
-            setIsTyping(false);
+            addMessage('assistant', randomResponse);
+            setTyping(false);
         }, 1500);
     };
 

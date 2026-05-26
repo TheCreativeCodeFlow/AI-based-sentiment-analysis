@@ -18,9 +18,9 @@ interface DetailPanelProps {
 }
 
 export const DetailPanel: React.FC<DetailPanelProps> = ({ isOpen, onClose, post }) => {
+    // Hooks handle null post gracefully now
     const { sentiment, loading, error, analyze } = useSentimentAnalysis(post);
 
-    // Close on escape
     useEffect(() => {
         const handleEsc = (e: KeyboardEvent) => {
             if (e.key === 'Escape') onClose();
@@ -29,7 +29,6 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ isOpen, onClose, post 
         return () => window.removeEventListener('keydown', handleEsc);
     }, [isOpen, onClose]);
 
-    // Prevent body scroll when open
     useEffect(() => {
         if (isOpen) {
             document.body.style.overflow = 'hidden';
@@ -43,13 +42,10 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ isOpen, onClose, post 
 
     return createPortal(
         <div className="fixed inset-0 z-[99999] flex justify-end">
-            {/* Backdrop */}
             <div
                 className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity opacity-100 animate-fade-in"
                 onClick={onClose}
             />
-
-            {/* Panel */}
             <div
                 className={clsx(
                     "relative w-full max-w-md h-full bg-white dark:bg-gray-900 shadow-2xl",
@@ -57,7 +53,6 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ isOpen, onClose, post 
                     "flex flex-col border-l border-gray-200 dark:border-gray-800"
                 )}
             >
-                {/* Header */}
                 <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-900/80 backdrop-blur z-10 sticky top-0">
                     <h2 className="text-lg font-bold text-gray-900 dark:text-white truncate pr-4">
                         Analysis Details
@@ -80,7 +75,6 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ isOpen, onClose, post 
                     </div>
                 </div>
 
-                {/* Content */}
                 <div className="flex-1 overflow-y-auto p-4 space-y-6">
                     {post && (
                         <div className="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
@@ -102,14 +96,13 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ isOpen, onClose, post 
                         <ErrorState message={error.message} onRetry={() => post && analyze(post)} />
                     ) : sentiment ? (
                         <>
-                            {/* Main Score - Donut Chart */}
                             <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-800">
                                 <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">Overall Sentiment</h4>
                                 <SentimentChart
                                     positive={sentiment.positive}
                                     negative={sentiment.negative}
                                     neutral={sentiment.neutral}
-                                    size="lg" // 250px
+                                    size="lg"
                                     className="mx-auto"
                                 />
                                 <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
@@ -117,19 +110,25 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ isOpen, onClose, post 
                                 </div>
                             </div>
 
-                            {/* Breakdown */}
                             <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-800">
                                 <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">Sentiment Signals</h4>
                                 <SignalBreakdown signals={sentiment.signals} />
                             </div>
 
-                            {/* Timeline */}
                             <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-800">
                                 <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">Evolution (Timeline)</h4>
                                 <TimelineChart height={180} />
                             </div>
                         </>
-                    ) : null}
+                    ) : (
+                        // Initial state before analysis (if opened without data, though badge usually ensures data)
+                        <div className="text-center py-10 text-gray-500">
+                            <p>No analysis data available.</p>
+                            <button onClick={() => post && analyze(post)} className="mt-2 text-reddit-orange hover:underline">
+                                Run Analysis
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>,

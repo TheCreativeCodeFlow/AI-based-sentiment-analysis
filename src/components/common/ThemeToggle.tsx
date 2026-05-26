@@ -1,21 +1,40 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Sun, Moon, Monitor } from 'lucide-react';
 import { clsx } from 'clsx';
-import { useTheme } from '../../hooks/useTheme';
-import type { Theme } from '../../types';
+import { useSettingsStore } from '../../store/settingsStore';
 
 interface ThemeToggleProps {
     className?: string;
 }
 
 export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className }) => {
-    const { theme, setTheme } = useTheme();
+    const theme = useSettingsStore(state => state.theme);
+    const setTheme = useSettingsStore(state => state.setTheme);
+    const loadSettings = useSettingsStore(state => state.loadSettings);
 
-    const options: { value: Theme; icon: any; label: string }[] = [
+    useEffect(() => {
+        loadSettings();
+    }, [loadSettings]);
+
+    // Apply theme side-effect
+    useEffect(() => {
+        const root = document.documentElement;
+        const isDark =
+            theme === 'dark' ||
+            (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+        if (isDark) {
+            root.classList.add('dark');
+        } else {
+            root.classList.remove('dark');
+        }
+    }, [theme]);
+
+    const options = [
         { value: 'light', icon: Sun, label: 'Light' },
         { value: 'auto', icon: Monitor, label: 'Auto' },
         { value: 'dark', icon: Moon, label: 'Dark' },
-    ];
+    ] as const;
 
     return (
         <div className={clsx("flex p-1 bg-gray-100 dark:bg-gray-800 rounded-lg", className)}>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { clsx } from 'clsx';
 import { Check } from 'lucide-react';
+import { ANIMATIONS } from '../../utils/design-tokens';
 
 interface SuccessAnimationProps {
     onComplete?: () => void;
@@ -26,16 +27,18 @@ export const SuccessAnimation: React.FC<SuccessAnimationProps> = ({ onComplete, 
         <div className={clsx("flex items-center justify-center", className)}>
             <div
                 className={clsx(
-                    "relative flex items-center justify-center bg-green-500 rounded-full transition-all duration-500 ease-out",
+                    "relative flex items-center justify-center bg-green-500 rounded-full transition-all ease-out",
                     stage === 0 ? "w-0 h-0 opacity-0" : "w-12 h-12 opacity-100",
                     stage === 2 && "scale-110"
                 )}
+                style={{ transitionDuration: `${ANIMATIONS.transition}ms` }}
             >
                 <Check
                     className={clsx(
-                        "text-white transition-all duration-300",
+                        "text-white transition-all",
                         stage < 1 ? "w-0 h-0 opacity-0" : "w-6 h-6 opacity-100"
                     )}
+                    style={{ transitionDuration: `${ANIMATIONS.fadeIn}ms` }}
                 />
             </div>
         </div>

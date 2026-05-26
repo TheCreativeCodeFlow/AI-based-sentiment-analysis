@@ -113,7 +113,7 @@ export const SignalBreakdown: React.FC<SignalBreakdownProps> = ({ signals, class
                                 {section.id === 'image' && signals.image && (
                                     <div className="flex gap-3">
                                         <img
-                                            src={signals.image.thumbnail}
+                                            src={signals.image.thumbnailUrl}
                                             alt="Analyzed content"
                                             className="w-20 h-16 object-cover rounded border dark:border-gray-700"
                                         />

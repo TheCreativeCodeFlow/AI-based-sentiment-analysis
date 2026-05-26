@@ -86,7 +86,11 @@ export class DOMObserver {
                             author,
                             subreddit,
                             permalink: permalink.startsWith('http') ? permalink : `https://www.reddit.com${permalink}`,
-                            created_utc: Date.now() / 1000,
+                            timestamp: new Date(),
+                            body: '',
+                            url: permalink.startsWith('http') ? permalink : `https://www.reddit.com${permalink}`,
+                            upvotes: 0,
+                            commentCount: 0,
                             element: element as HTMLElement
                         });
                     }

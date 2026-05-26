@@ -1,43 +1,43 @@
-/// <reference types="chrome" />
 import React, { useState, useEffect } from 'react';
 import { Eye, EyeOff, Check, X } from 'lucide-react';
 import { clsx } from 'clsx';
+import { useSettingsStore } from '../../store/settingsStore';
 
 interface ApiKeyInputProps {
-    onSave?: (key: string) => void;
     className?: string;
 }
 
-export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({ onSave, className }) => {
-    const [apiKey, setApiKey] = useState('');
+export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({ className }) => {
+    const apiKey = useSettingsStore(state => state.apiKey);
+    const setApiKey = useSettingsStore(state => state.setApiKey);
+    const loadSettings = useSettingsStore(state => state.loadSettings);
+
     const [isVisible, setIsVisible] = useState(false);
+    const [inputValue, setInputValue] = useState(apiKey);
     const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
 
     useEffect(() => {
-        chrome.storage?.local.get(['redditApiKey'], (result: { redditApiKey?: string }) => {
-            if (result.redditApiKey) {
-                setApiKey(result.redditApiKey);
-            }
-        });
-    }, []);
+        loadSettings();
+    }, [loadSettings]);
+
+    useEffect(() => {
+        setInputValue(apiKey);
+    }, [apiKey]);
 
     const handleSave = () => {
-        if (!apiKey.trim()) return;
+        if (!inputValue.trim()) return;
 
         setStatus('saving');
-        // Simulate validation/saving
         setTimeout(() => {
-            chrome.storage?.local.set({ redditApiKey: apiKey }, () => {
-                setStatus('saved');
-                onSave?.(apiKey);
-                setTimeout(() => setStatus('idle'), 2000);
-            });
+            setApiKey(inputValue);
+            setStatus('saved');
+            setTimeout(() => setStatus('idle'), 2000);
         }, 500);
     };
 
     const handleClear = () => {
+        setInputValue('');
         setApiKey('');
-        chrome.storage?.local.remove('redditApiKey');
         setStatus('idle');
     };
 
@@ -49,8 +49,8 @@ export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({ onSave, className }) =
             <div className="relative flex items-center">
                 <input
                     type={isVisible ? 'text' : 'password'}
-                    value={apiKey}
-                    onChange={(e) => setApiKey(e.target.value)}
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
                     placeholder="Enter your API key"
                     className={clsx(
                         "w-full h-10 pl-3 pr-20 rounded-lg border text-sm transition-colors",
@@ -64,7 +64,7 @@ export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({ onSave, className }) =
                 />
 
                 <div className="absolute right-2 flex items-center gap-1">
-                    {apiKey && (
+                    {inputValue && (
                         <button onClick={handleClear} className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
                             <X className="w-4 h-4" />
                         </button>
@@ -82,7 +82,7 @@ export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({ onSave, className }) =
                 <a href="#" className="text-xs text-blue-500 hover:underline">Get API Key</a>
                 <button
                     onClick={handleSave}
-                    disabled={!apiKey || status === 'saving'}
+                    disabled={!inputValue || status === 'saving'}
                     className={clsx(
                         "flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
                         status === 'saved'

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { clsx } from 'clsx';
+import { Zap, Loader2 } from 'lucide-react';
 import { useSentimentAnalysis } from '../../hooks/useSentimentAnalysis';
 import type { RedditPost } from '../../types';
-import { LoadingState } from '../common/LoadingState';
 
 interface SentimentBadgeProps {
     post: RedditPost;
@@ -13,27 +13,53 @@ export const SentimentBadge: React.FC<SentimentBadgeProps> = ({ post, onClick })
     const { sentiment, loading, error, analyze } = useSentimentAnalysis(post);
     const [hovered, setHovered] = useState(false);
 
-    // Auto-analyze on mount (or visibility) could go here
-    // For now, we trigger on hover if not analyzed? Or just show placeholder.
-    // Implementation plan said: Fade in on page load. 
-    // Let's assume useSentimentAnalysis starts analysis or we call it.
-    // For demo, we might want to call analyze on hover if not done, or immediately.
-    // But `useSentimentAnalysis` (mock) likely runs immediately or we need to trigger it.
-    // The hook usually returns `analyze` function.
-    // Let's trigger analyze on mount for "visible" posts as per plan, but here just simplistic:
+    // Initial State: Show "Analyze" button
+    if (!sentiment && !loading && !error) {
+        return (
+            <button
+                onClick={(e) => {
+                    e.stopPropagation();
+                    analyze(post);
+                }}
+                className={clsx(
+                    "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-all duration-300",
+                    "bg-gray-100 hover:bg-reddit-orange hover:text-white text-gray-600 border border-gray-200",
+                    "dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700 dark:hover:bg-reddit-orange dark:hover:text-white",
+                    "shadow-sm hover:shadow-md active:scale-95"
+                )}
+                title="Analyze sentiment for this post"
+            >
+                <Zap className="w-3.5 h-3.5" />
+                <span>Analyze</span>
+            </button>
+        );
+    }
 
-    React.useEffect(() => {
-        // Simulate intersection observer trigger or just run
-        const timer = setTimeout(() => {
-            if (!sentiment && !loading && !error) {
-                analyze(post);
-            }
-        }, 1000 + Math.random() * 2000); // Stagger
-        return () => clearTimeout(timer);
-    }, [analyze, post, sentiment, loading, error]);
+    // Loading State
+    if (loading) {
+        return (
+            <div className={clsx(
+                "inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700"
+            )}>
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-reddit-orange" />
+                <span className="text-xs text-gray-500">Analyzing...</span>
+            </div>
+        );
+    }
 
-    if (loading) return <LoadingState variant="skeleton-badge" />;
-    if (error) return null; // Hide on error or show small warning? sticking to null for cleanliness
+    // Error State (Optional: allow retry)
+    if (error) {
+        return (
+            <button
+                onClick={() => analyze(post)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 text-red-600 text-xs border border-red-200 hover:bg-red-100"
+            >
+                <span>Error. Retry?</span>
+            </button>
+        );
+    }
+
+    // Success (Data) State
     if (!sentiment) return null;
 
     const { positive, negative, neutral, label } = sentiment;
@@ -71,7 +97,7 @@ export const SentimentBadge: React.FC<SentimentBadgeProps> = ({ post, onClick })
                         cx="12" cy="12" r="10"
                         stroke="currentColor" strokeWidth="4"
                         fill="none"
-                        strokeDasharray="62.83" // 2 * pi * 10
+                        strokeDasharray="62.83"
                         strokeDashoffset={62.83 - (62.83 * Math.max(positive, negative, neutral)) / 100}
                         className={clsx(ringColorMap[label], "transition-all duration-1000 ease-out")}
                     />
@@ -81,8 +107,6 @@ export const SentimentBadge: React.FC<SentimentBadgeProps> = ({ post, onClick })
             <span className="text-xs font-bold capitalize">
                 {hovered ? `${Math.max(positive, negative, neutral)}%` : label}
             </span>
-
-            {/* Hover Preview could go here as absolute pos if needed, but DetailPanel is better */}
         </div>
     );
 };
